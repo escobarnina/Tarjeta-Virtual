@@ -1,6 +1,5 @@
-from __future__ import annotations
-
 import hashlib
+import logging
 import secrets
 from decimal import Decimal
 
@@ -14,7 +13,20 @@ import random
 
 app = FastAPI()
 
-models.Base.metadata.create_all(bind=engine)
+logger = logging.getLogger("tarjetavirtual")
+
+
+@app.on_event("startup")
+def on_startup():
+    """
+    Intentamos crear tablas al iniciar.
+    Si la DB no está disponible (o credenciales mal), no tumbamos el servidor:
+    el usuario podrá ver el backend levantado y corregir DATABASE_URL.
+    """
+    try:
+        models.Base.metadata.create_all(bind=engine)
+    except Exception as e:
+        logger.exception("No se pudo conectar/crear tablas. Revisa DATABASE_URL. Error: %s", e)
 
 
 def get_db():
